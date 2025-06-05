@@ -1,0 +1,2 @@
+# Pongo
+Python / Mongo projekt
