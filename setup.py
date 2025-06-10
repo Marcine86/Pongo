@@ -8,16 +8,16 @@ misje = db["misje"]
 rakiety = db["rakiety"]
 
 astronauci.insert_many([
-    {"_id": 1, "Imie": "Jan", "Nazwisko": "Kowalski", "Wiek": 32, "Pochodzenie": "Polska", "Ranga": "Kapitan", "MisjaID": 1},
-    {"_id": 2, "Imie": "Carlos", "Nazwisko": "Ramírez", "Wiek": 36, "Pochodzenie": "Hiszpania", "Ranga": "Kapitan", "MisjaID": 2},
-    {"_id": 3, "Imie": "Aiko", "Nazwisko": "Tanaka", "Wiek": 28, "Pochodzenie": "Japonia", "Ranga": "Porucznik", "MisjaID": 3},
-    {"_id": 4, "Imie": "Liam", "Nazwisko": "O'Connor", "Wiek": 40, "Pochodzenie": "Irlandia", "Ranga": "Major", "MisjaID": 4},
-    {"_id": 5, "Imie": "Fatima", "Nazwisko": "Al-Fulan", "Wiek": 34, "Pochodzenie": "Egipt", "Ranga": "Kapitan", "MisjaID": 5},
-    {"_id": 6, "Imie": "Noah", "Nazwisko": "Miller", "Wiek": 37, "Pochodzenie": "USA", "Ranga": "Pułkownik", "MisjaID": 6},
-    {"_id": 7, "Imie": "Katarzyna", "Nazwisko": "Zielińska", "Wiek": 35, "Pochodzenie": "Polska", "Ranga": "Kapitan", "MisjaID": 7},
-    {"_id": 8, "Imie": "Tomasz", "Nazwisko": "Lewandowski", "Wiek": 38, "Pochodzenie": "Polska", "Ranga": "Pułkownik", "MisjaID": 8},
-    {"_id": 9, "Imie": "Ewa", "Nazwisko": "Dąbrowska", "Wiek": 30, "Pochodzenie": "Polska", "Ranga": "Porucznik", "MisjaID": 9},
-    {"_id": 10, "Imie": "Lebo", "Nazwisko": "Mokoena", "Wiek": 35, "Pochodzenie": "RPA", "Ranga": "Major", "MisjaID": 10}
+    {"Imie": "Jan", "Nazwisko": "Kowalski", "Wiek": 32, "Pochodzenie": "Polska", "Ranga": "Kapitan", "MisjaID": 1},
+    {"Imie": "Carlos", "Nazwisko": "Ramírez", "Wiek": 36, "Pochodzenie": "Hiszpania", "Ranga": "Kapitan", "MisjaID": 2},
+    {"Imie": "Aiko", "Nazwisko": "Tanaka", "Wiek": 28, "Pochodzenie": "Japonia", "Ranga": "Porucznik", "MisjaID": 3},
+    {"Imie": "Liam", "Nazwisko": "O'Connor", "Wiek": 40, "Pochodzenie": "Irlandia", "Ranga": "Major", "MisjaID": 4},
+    {"Imie": "Fatima", "Nazwisko": "Al-Fulan", "Wiek": 34, "Pochodzenie": "Egipt", "Ranga": "Kapitan", "MisjaID": 5},
+    {"Imie": "Noah", "Nazwisko": "Miller", "Wiek": 37, "Pochodzenie": "USA", "Ranga": "Pułkownik", "MisjaID": 6},
+    {"Imie": "Katarzyna", "Nazwisko": "Zielińska", "Wiek": 35, "Pochodzenie": "Polska", "Ranga": "Kapitan", "MisjaID": 7},
+    {"Imie": "Tomasz", "Nazwisko": "Lewandowski", "Wiek": 38, "Pochodzenie": "Polska", "Ranga": "Pułkownik", "MisjaID": 8},
+    {"Imie": "Ewa", "Nazwisko": "Dąbrowska", "Wiek": 30, "Pochodzenie": "Polska", "Ranga": "Porucznik", "MisjaID": 9},
+    { "Imie": "Lebo", "Nazwisko": "Mokoena", "Wiek": 35, "Pochodzenie": "RPA", "Ranga": "Major", "MisjaID": 10}
 ])
 
 misje.insert_many([

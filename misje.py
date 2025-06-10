@@ -12,14 +12,13 @@ def Misje_Okno():
         print("Błąd połączenia z MongoDB:", e)
         exit()
 
-    root = tk.Tk()
+    root = tk.Toplevel()
     root.title("BazaNASA 1.0.0")
     # root.geometry("600x400")
     # root.resizable(False, False)
 
     # --- UI ---
     fields = {
-        "_id": tk.IntVar(),
         "Kryptonim": tk.StringVar(),
         "Opis": tk.StringVar(),
         "STATUS": tk.StringVar(),
@@ -27,7 +26,7 @@ def Misje_Okno():
     }
 
     selected_item_id = None
-
+    limit_var = tk.IntVar(value=kolekcja.count_documents({}))
     row = 0
     for label, var in fields.items():
         tk.Label(root, text=label).grid(row=row, column=0, padx=10, pady=5, sticky="e")
@@ -37,7 +36,7 @@ def Misje_Okno():
     # DODAJ
     def dodaj_misje():
         global selected_item_id
-        dane = {k: v.get().strip() for k, v in fields.items()}
+        dane = {k: v.get() if k in ("Wiek", "MisjaID", "rakietaID", "Numer") else v.get().strip() for k, v in fields.items()}
         try:
             dane["rakietaID"] = int(dane["rakietaID"])
             if selected_item_id:  # Modyfikacja istniejącej
@@ -68,12 +67,26 @@ def Misje_Okno():
             if not value:
                 continue
 
-            if k == "rakietaID":
-                if value.isdigit():
-                    query[k] = int(value)
-                else:
-                    messagebox.showerror("Błąd", "rakietaID musi być liczbą całkowitą.")
+            if k in ("Wiek", "MisjaID", "rakietaID", "Numer"):
+                try:
+                    int_value = int(value)
+                except ValueError:
+                    messagebox.showerror("Błąd", "Wiek musi być liczbą całkowitą.")
                     return
+                
+                mode = regex_options[k].get()
+                if mode == "== ...":
+                    query[k] = int_value
+                elif mode == "< ...":
+                    query[k] = {"$gt": int_value}
+                elif mode == "> ...":
+                    query[k] = {"$lt": int_value}
+                elif mode == "<= ...":
+                    query[k] = {"$gte": int_value}
+                elif mode == ">= ...":
+                    query[k] = {"$lte": int_value}
+                else:
+                    query[k] = int_value
             else:
                 if mode == "zawiera":
                     regex = value
@@ -90,7 +103,8 @@ def Misje_Okno():
 
         tree.delete(*tree.get_children())
         try:
-            for doc in kolekcja.find(query):
+            limit = limit_var.get()
+            for doc in kolekcja.find(query).limit(limit):
                 tree.insert("", "end", values=[doc.get(k, "") for k in fields.keys()])
         except Exception as e:
             messagebox.showerror("Błąd", f"Nie można załadować danych: {e}")
@@ -137,9 +151,15 @@ def Misje_Okno():
     row += 1
     tk.Button(root, text="Resetuj filtr", command=resetuj_filtr).grid(row=row, column=1, pady=5)
     tk.Button(root, text="Szukaj", command=szukaj_astronautow, bg="#2196F3", fg="white").grid(row=row, column=1, pady=5, padx=10, sticky="w")
+    
+    row += 1
+    tk.Label(root, text="Limit wyników:").grid(row=row, column=0, padx=10, pady=5, sticky="e")
+    tk.Spinbox(root, from_=0, to=1000, textvariable=limit_var, width=10).grid(row=row, column=1, sticky="w", padx=5, pady=5)
+    
     row += 1
 
     regex_modes = ["zawiera", "zaczyna się od", "kończy się na", "dokładnie"]
+    regex_int_modes = ["> ...","< ...","== ...",">= ...","<= ..."]
     query_vars = {k: tk.StringVar() for k in fields.keys()}
     regex_options = {k: tk.StringVar(value="zawiera") for k in fields.keys()}  # default to "contains"
 
@@ -149,7 +169,7 @@ def Misje_Okno():
         entry = tk.Entry(root, textvariable=query_vars[k], width=25)
         entry.grid(row=row, column=1, padx=5, pady=2, sticky="w")
 
-        menu = ttk.Combobox(root, textvariable=regex_options[k], values=regex_modes, width=15, state="readonly")
+        menu = ttk.Combobox(root, textvariable=regex_options[k], values=regex_int_modes if k in ("Wiek", "MisjaID", "rakietaID", "Numer") else regex_modes, width=15, state="readonly")
         menu.grid(row=row, column=1, padx=5, pady=2)
 
         row += 1
@@ -159,7 +179,7 @@ def Misje_Okno():
 
     for col in fields.keys():
         tree.heading(col, text=col)
-        tree.column(col, width=80 if col == "rakietaID" else 100)
+        tree.column(col, width=460 if col == "Opis" else 100)
 
     tree.grid(row=row+1, column=0, columnspan=2, padx=10, pady=10)
     tree.bind("<<TreeviewSelect>>", zaladuj_do_edycji)
@@ -169,7 +189,8 @@ def Misje_Okno():
         for i in tree.get_children():
             tree.delete(i)
         try:
-            for doc in kolekcja.find():
+            limit = limit_var.get()
+            for doc in kolekcja.find().limit(limit):
                 tree.insert("", "end", values=[doc.get(k, "") for k in fields.keys()])
         except Exception as e:
             messagebox.showerror("Błąd", f"Nie można załadować danych: {e}")

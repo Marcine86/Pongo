@@ -11,25 +11,24 @@ def Astronauci_Okno():
     except Exception as e:
         print("Błąd połączenia z MongoDB:", e)
         exit()
-
-    root = tk.Tk()
+    root = tk.Toplevel()
     root.title("BazaNASA 1.0.0")
+    ttk.Style().theme_use('classic')
     # root.geometry("600x400")
     # root.resizable(False, False)
 
     # --- UI ---
     fields = {
-        "_id": tk.IntVar(),
         "Imie": tk.StringVar(),
         "Nazwisko": tk.StringVar(),
-        "Wiek": tk.StringVar(),
+        "Wiek": tk.IntVar(),
         "Pochodzenie": tk.StringVar(),
         "Ranga": tk.StringVar(),
-        "Misja": tk.StringVar()
+        "MisjaID": tk.IntVar()
     }
 
     selected_item_id = None
-
+    limit_var = tk.IntVar(value=kolekcja.count_documents({}))
     row = 0
     for label, var in fields.items():
         tk.Label(root, text=label).grid(row=row, column=0, padx=10, pady=5, sticky="e")
@@ -39,7 +38,7 @@ def Astronauci_Okno():
     # DODAJ
     def dodaj_misje():
         global selected_item_id
-        dane = {k: v.get().strip() for k, v in fields.items()}
+        dane = {k: v.get() if k in ("Wiek", "MisjaID", "rakietaID", "Numer") else v.get().strip() for k, v in fields.items()}
         try:
             dane["Wiek"] = int(dane["Wiek"])
             if selected_item_id:  # Modyfikacja istniejącej
@@ -47,11 +46,11 @@ def Astronauci_Okno():
                 zapytanie = {k: wartosci[i] for i, k in enumerate(fields.keys())}
                 zapytanie["Wiek"] = int(zapytanie["Wiek"])
                 kolekcja.update_one(zapytanie, {"$set": dane})
-                messagebox.showinfo("Sukces", "Dane Astronauty zaktualizowana!")
+                messagebox.showinfo("Sukces", "Dane Astronauty zaktualizowane!")
                 selected_item_id = None
             else:
                 kolekcja.insert_one(dane)
-                messagebox.showinfo("Sukces", "Astronauta dodana!")
+                messagebox.showinfo("Sukces", "Astronauta dodany!")
             odswiez_liste()
             for v in fields.values():
                 v.set("")
@@ -70,12 +69,26 @@ def Astronauci_Okno():
             if not value:
                 continue
 
-            if k == "Wiek":
-                if value.isdigit():
-                    query[k] = int(value)
-                else:
+            if k in ("Wiek", "MisjaID", "rakietaID", "Numer"):
+                try:
+                    int_value = int(value)
+                except ValueError:
                     messagebox.showerror("Błąd", "Wiek musi być liczbą całkowitą.")
                     return
+                
+                mode = regex_options[k].get()
+                if mode == "== ...":
+                    query[k] = int_value
+                elif mode == "< ...":
+                    query[k] = {"$gt": int_value}
+                elif mode == "> ...":
+                    query[k] = {"$lt": int_value}
+                elif mode == "<= ...":
+                    query[k] = {"$gte": int_value}
+                elif mode == ">= ...":
+                    query[k] = {"$lte": int_value}
+                else:
+                    query[k] = int_value
             else:
                 if mode == "zawiera":
                     regex = value
@@ -92,7 +105,8 @@ def Astronauci_Okno():
 
         tree.delete(*tree.get_children())
         try:
-            for doc in kolekcja.find(query):
+            limit = limit_var.get()
+            for doc in kolekcja.find(query).limit(limit):
                 tree.insert("", "end", values=[doc.get(k, "") for k in fields.keys()])
         except Exception as e:
             messagebox.showerror("Błąd", f"Nie można załadować danych: {e}")
@@ -139,9 +153,15 @@ def Astronauci_Okno():
     row += 1
     tk.Button(root, text="Resetuj filtr", command=resetuj_filtr).grid(row=row, column=1, pady=5)
     tk.Button(root, text="Szukaj", command=szukaj_astronautow, bg="#2196F3", fg="white").grid(row=row, column=1, pady=5,padx=10, sticky="w")
+
+    row += 1
+    tk.Label(root, text="Limit wyników:").grid(row=row, column=0, padx=10, pady=5, sticky="e")
+    tk.Spinbox(root, from_=0, to=1000, textvariable=limit_var, width=10).grid(row=row, column=1, sticky="w", padx=5, pady=5)
+
     row += 1
 
     regex_modes = ["zawiera", "zaczyna się od", "kończy się na", "dokładnie"]
+    regex_int_modes = ["> ...","< ...","== ...",">= ...","<= ..."]
     query_vars = {k: tk.StringVar() for k in fields.keys()}
     regex_options = {k: tk.StringVar(value="zawiera") for k in fields.keys()}  # default to "contains"
 
@@ -151,12 +171,12 @@ def Astronauci_Okno():
         entry = tk.Entry(root, textvariable=query_vars[k], width=25)
         entry.grid(row=row, column=1, padx=5, pady=2, sticky="w")
 
-        menu = ttk.Combobox(root, textvariable=regex_options[k], values=regex_modes, width=15, state="readonly")
+        menu = ttk.Combobox(root, textvariable=regex_options[k], values=regex_int_modes if k in ("Wiek", "MisjaID", "rakietaID", "Numer") else regex_modes, width=15, state="readonly")
         menu.grid(row=row, column=1, padx=5, pady=2)
 
         row += 1
 
-    # Treeview to display missions
+    # Treeview
     tree = ttk.Treeview(root, columns=list(fields.keys()), show="headings", height=8)
 
     for col in fields.keys():
@@ -166,18 +186,19 @@ def Astronauci_Okno():
     tree.grid(row=row+1, column=0, columnspan=2, padx=10, pady=10)
     tree.bind("<<TreeviewSelect>>", zaladuj_do_edycji)
 
-    # Function to refresh list
+    
     def odswiez_liste():
         for i in tree.get_children():
             tree.delete(i)
         try:
-            for doc in kolekcja.find():
+            limit = limit_var.get()
+            for doc in kolekcja.find().limit(limit):
                 tree.insert("", "end", values=[doc.get(k, "") for k in fields.keys()])
         except Exception as e:
             messagebox.showerror("Błąd", f"Nie można załadować danych: {e}")
 
-    # Initial refresh
+   
     odswiez_liste()
 
-    # Run the app
+   
     root.mainloop()
